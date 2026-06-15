@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: breach
+      POSTGRES_PASSWORD: breach
+      POSTGRES_DB: breach_radar
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U breach -d breach_radar"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg2://breach:breach@db:5432/breach_radar
+      HIBP_USER_AGENT: Breach-Radar-Challenge
+      SCHEDULER_ENABLED: "true"
+      SYNC_INTERVAL_MINUTES: "60"
+      SYNC_ON_STARTUP: "true"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
